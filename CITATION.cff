@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+title: "mek-lean-hygiene: Forward-State Lean 4 Proof-Hygiene Lexer and Multi-Kernel Auditor"
+message: "If you use mek-lean-hygiene in formal verification audits or research, please cite this software release."
+type: software
+version: "0.1.0"
+date-released: "2026-12-19"
+license: Apache-2.0
+url: "https://mekreflect.com/research/compile-time-and-runtime-boundaries/"
+repository-code: "https://github.com/MEKreflect/mek-lean-hygiene"
+authors:
+  - family-names: Mekic
+    given-names: Haris
+    affiliation: "MEKREFLECT CONSULTANTS DOOEL Skopje"
+    email: "info@mekreflect.com"
+identifiers:
+  - type: url
+    value: "https://mekreflect.com/research/compile-time-and-runtime-boundaries/"
+    description: "Study 05: Compile-Time and Runtime Boundaries"
+  - type: url
+    value: "https://mekreflect.com/research/frontier-inventions-and-open-research-catalog/"
+    description: "Study 08: Frontier Inventions and Open Research Catalog"
+  - type: url
+    value: "https://mekreflect.com/assets/MEK-TR-2026-01.pdf"
+    description: "MEK-TR-2026-01 Technical Monograph (29 pp. PDF)"
+keywords:
+  - lean4
+  - formal-verification
+  - proof-hygiene
+  - axiom-audit
+  - multi-kernel-verification
+  - unicode-security
+abstract: "mek-lean-hygiene is a zero-dependency Apache-2.0 Python 3.12 forward-state Lean 4 lexical scanner, Unicode anomaly detector, and multi-kernel proof-hygiene auditor enforcing zero sorry/admit escapes and explicit constructive or classical axiom tiers."
+preferred-citation:
+  type: report
+  title: "MEKreflect Technical Monograph (MEK-TR-2026-01)"
+  authors:
+    - family-names: Mekic
+      given-names: Haris
+      affiliation: "MEKREFLECT CONSULTANTS DOOEL Skopje"
+  institution:
+    name: "MEKREFLECT CONSULTANTS DOOEL Skopje"
+    city: "Skopje"
+    country: "MK"
+  year: 2026
+  month: 12
+  url: "https://mekreflect.com/assets/MEK-TR-2026-01.pdf"
