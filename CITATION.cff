@@ -5,7 +5,7 @@ type: software
 version: "0.1.0"
 date-released: "2026-12-19"
 license: Apache-2.0
-url: "https://mekreflect.com/research/compile-time-and-runtime-boundaries/"
+url: "https://mekreflect.com/research/"
 repository-code: "https://github.com/MEKreflect/mek-lean-hygiene"
 authors:
   - name: "MEKreflect Engineering Team"
@@ -13,11 +13,11 @@ authors:
     email: "info@mekreflect.com"
 identifiers:
   - type: url
-    value: "https://mekreflect.com/research/compile-time-and-runtime-boundaries/"
-    description: "Study 05: Compile-Time and Runtime Boundaries"
+    value: "https://mekreflect.com/research/#proof-boundaries"
+    description: "MEKreflect Systems Research: Proof Boundaries and Axiom Separation"
   - type: url
-    value: "https://mekreflect.com/research/frontier-inventions-and-open-research-catalog/"
-    description: "Study 08: Frontier Inventions and Open Research Catalog"
+    value: "https://mekreflect.com/whitepaper/"
+    description: "MEKreflect Technical Monograph Overview"
   - type: url
     value: "https://mekreflect.com/assets/MEK-TR-2026-01.pdf"
     description: "MEK-TR-2026-01 Technical Monograph (29 pp. PDF)"

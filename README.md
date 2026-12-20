@@ -23,7 +23,7 @@ Drop `mek-lean-hygiene` directly into local pre-commit checks, CI pull-request g
 
 For how compile-time proof checks relate to compiled binary constant-time checks and runtime tool-call containment, see:
 
-- [Compile-Time and Runtime Boundaries](https://mekreflect.com/research/compile-time-and-runtime-boundaries/)
+- [MEKreflect Systems Research and Proof Boundaries](https://mekreflect.com/research/#proof-boundaries)
 - [ReflectBench](https://github.com/MEKreflect/ReflectBench) (runtime AI agent policy and receipt benchmark)
 - [mek-rattle-boundary-tester](https://github.com/MEKreflect/mek-rattle-boundary-tester) (compiled constant-time lowering and runtime boundary tester)
 - [mek-mcp-escape-lab](https://github.com/MEKreflect/mek-mcp-escape-lab) (synthetic multi-turn MCP agent containment lab)
