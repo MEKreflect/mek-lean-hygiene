@@ -83,7 +83,7 @@ Run `mek-lean-hygiene` in pre-commit hooks, CI pull-request gates, or formal-ver
 Tagged releases publish deterministic `git archive` source bundles with SHA-256 digests, keyless Sigstore Cosign signatures, and GitHub SLSA Build Level 2 provenance attestations:
 
 ```sh
-TAG=v1.0.1
+TAG=v1.0.2
 VERSION="${TAG#v}"
 curl -fsSLO "https://github.com/MEKreflect/mek-lean-hygiene/releases/download/${TAG}/mek-lean-hygiene-${VERSION}.tar.gz"
 curl -fsSLO "https://github.com/MEKreflect/mek-lean-hygiene/releases/download/${TAG}/mek-lean-hygiene-${VERSION}.tar.gz.sha256"

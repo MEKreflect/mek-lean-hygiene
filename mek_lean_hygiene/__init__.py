@@ -19,7 +19,7 @@ from mek_lean_hygiene.lexer import (
     scan_lean_unicode_anomalies,
 )
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 
 __all__ = [
     "APPROVED_CLASSICAL_AXIOMS",

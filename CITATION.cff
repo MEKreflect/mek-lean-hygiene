@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "mek-lean-hygiene: Forward-State Lean 4 Proof-Hygiene Lexer and Multi-Kernel Auditor"
 message: "If you use mek-lean-hygiene in formal verification audits or research, please cite this software release."
 type: software
-version: "1.0.1"
-date-released: "2026-12-20"
+version: "1.0.2"
+date-released: "2026-12-24"
 license: Apache-2.0
 url: "https://mekreflect.com/research/compile-time-and-runtime-boundaries/"
 repository-code: "https://github.com/MEKreflect/mek-lean-hygiene"
