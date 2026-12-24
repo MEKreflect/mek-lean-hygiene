@@ -5,22 +5,18 @@ type: software
 version: "1.0.1"
 date-released: "2026-12-20"
 license: Apache-2.0
-url: "https://mekreflect.com/research/"
+url: "https://mekreflect.com/research/compile-time-and-runtime-boundaries/"
 repository-code: "https://github.com/MEKreflect/mek-lean-hygiene"
 authors:
-  - name: "MEKreflect Engineering Team"
-    affiliation: "MEKREFLECT CONSULTANTS DOOEL Skopje"
+  - name: "MEKreflect"
     email: "info@mekreflect.com"
 identifiers:
   - type: url
-    value: "https://mekreflect.com/research/#proof-boundaries"
-    description: "MEKreflect Systems Research: Proof Boundaries and Axiom Separation"
+    value: "https://mekreflect.com/research/compile-time-and-runtime-boundaries/"
+    description: "Compile-Time Proof Boundaries and Runtime Controls"
   - type: url
-    value: "https://mekreflect.com/whitepaper/"
-    description: "MEKreflect Technical Monograph Overview"
-  - type: url
-    value: "https://mekreflect.com/assets/MEK-TR-2026-01.pdf"
-    description: "MEK-TR-2026-01 Technical Monograph (29 pp. PDF)"
+    value: "https://mekreflect.com/research/technical-paper/"
+    description: "MEK-TR-2026-01 Technical Monograph"
 keywords:
   - lean4
   - formal-verification
@@ -28,17 +24,16 @@ keywords:
   - axiom-audit
   - multi-kernel-verification
   - unicode-security
-abstract: "mek-lean-hygiene is a zero-dependency Apache-2.0 Python 3.12 forward-state Lean 4 lexical scanner, Unicode anomaly detector, and multi-kernel proof-hygiene auditor enforcing zero sorry/admit escapes and explicit constructive or classical axiom tiers."
+abstract: "mek-lean-hygiene is a zero-dependency Apache-2.0 Python 3.10+ forward-state Lean 4 lexical scanner, Unicode anomaly detector, and multi-kernel proof-hygiene auditor enforcing zero sorry/admit escapes and explicit constructive or classical axiom tiers."
 preferred-citation:
   type: report
   title: "MEKreflect Technical Monograph (MEK-TR-2026-01)"
   authors:
-    - name: "MEKreflect Engineering Team"
-      affiliation: "MEKREFLECT CONSULTANTS DOOEL Skopje"
+    - name: "MEKreflect"
   institution:
     name: "MEKREFLECT CONSULTANTS DOOEL Skopje"
     city: "Skopje"
     country: "MK"
   year: 2026
   month: 12
-  url: "https://mekreflect.com/assets/MEK-TR-2026-01.pdf"
+  url: "https://mekreflect.com/research/technical-paper/"

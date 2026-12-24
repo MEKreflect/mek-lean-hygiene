@@ -158,6 +158,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     p_scan = subparsers.add_parser("scan", help="Lexically scan a .lean file or directory tree.")
     p_scan.add_argument("path", help="Path to a .lean file or directory.")
+    p_scan.add_argument(
+        "--redact-paths",
+        action="store_true",
+        help="Emit basename-only target labels instead of full host filesystem paths.",
+    )
     p_scan.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     p_audit = subparsers.add_parser(
@@ -180,6 +185,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         default=None,
         help="Explicit directory containing Lean toolchain executables.",
     )
+    p_audit.add_argument(
+        "--redact-paths",
+        action="store_true",
+        help="Redact host filesystem paths from project_dir and toolchain_tools output.",
+    )
     p_audit.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     p_self = subparsers.add_parser("self-test", help="Run built-in lexer and classifier self-tests.")
@@ -190,7 +200,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "scan":
         target = pathlib.Path(args.path)
         try:
-            report = scan_lean_path(target)
+            report = scan_lean_path(target, redact_paths=bool(args.redact_paths))
         except (FileNotFoundError, OSError) as exc:
             if args.json:
                 print(json.dumps({"status": "ERROR", "error": str(exc)}, indent=2))
@@ -213,6 +223,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 require_choice_free=bool(args.require_choice_free),
                 kernels=kernels,
                 toolchain_bin=toolchain_bin,
+                redact_paths=bool(args.redact_paths),
             )
         except (FileNotFoundError, ValueError, OSError) as exc:
             if args.json:

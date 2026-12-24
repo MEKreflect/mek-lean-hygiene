@@ -1,62 +1,117 @@
 # mek-lean-hygiene
 
-Standalone `Apache-2.0` Lean 4 proof-hygiene lexer and multi-kernel audit CLI, built with Python `3.12` standard library only (`0` third-party packages).
+Standalone Apache-2.0 Lean 4 proof-hygiene lexer, Unicode anomaly gate, and multi-kernel auditor built with Python 3.10+ standard library only (zero third-party packages).
 
-## 1. What It Is
+## Quickstart
 
-`mek-lean-hygiene` is a lightweight command-line verifier for Lean 4 proof repositories. It pairs a forward-state Lean 4 lexical and Unicode scanner with real Lean toolchain execution (`lean`, `leanchecker`, and optional `lean4lean` or `nanoda_bin` when installed).
-
-## 2. What It Does
-
-Simple regular-expression checks (`grep sorry`) miss real proof escapes and fail on benign Lean code:
-
-- **Interpolated string bypasses:** `def x := s!"ok {sorry}"` hides live `sorry` or `admit` inside code holes (`s!`, `m!`, `f!`, including comment gaps and nested `{ ... }` expressions).
-- **Comment and raw-string desynchronization:** Nested block comments (`/- /- ... -/ -/`), raw strings (`r#"a"/-"#`), and guillemet identifiers (`«/-»`) trick naive scanners into thinking live code is commented out.
-- **Unicode spoofing:** Invisible characters (`U+200B`, `U+3164`, `U+FEFF`), bidirectional overrides (`U+202E`), Unicode tag characters, and Cyrillic/mixed-script lookalikes (`sоrry`) evade text search.
-- **Kernel axiom drift:** Even when `leanchecker` returns `0` on compiled `.olean` artifacts, a theorem can depend on `sorryAx`, `Lean.ofReduceBool`, `Lean.trustCompiler`, custom axioms, or `Classical.choice`.
-
-`mek-lean-hygiene` closes both sides: it parses Lean 4 lexemes forward with explicit state, fails closed on malformed syntax or invalid UTF-8, extracts kernel-level axiom dependencies via `Lean.collectAxioms`, and invokes `leanchecker` (plus optional external checkers when present, reporting `"UNAVAILABLE"` honestly if absent).
-
-## 3. Where It Goes
-
-Drop `mek-lean-hygiene` directly into local pre-commit checks, CI pull-request gates, or formal-verification audit workflows alongside any standalone Lean 4 directory or Lake project. It inspects source files read-only and compiles standalone modules inside an isolated temporary directory so your repository stays untouched.
-
-For how compile-time proof checks relate to compiled binary constant-time checks and runtime tool-call containment, see:
-
-- [MEKreflect Systems Research and Proof Boundaries](https://mekreflect.com/research/#proof-boundaries)
-- [ReflectBench](https://github.com/MEKreflect/ReflectBench) (runtime AI agent policy and receipt benchmark)
-- [mek-rattle-boundary-tester](https://github.com/MEKreflect/mek-rattle-boundary-tester) (compiled constant-time lowering and runtime boundary tester)
-- [mek-mcp-escape-lab](https://github.com/MEKreflect/mek-mcp-escape-lab) (synthetic multi-turn MCP agent containment lab)
-
-## 4. How It Runs
-
-Zero setup or `pip install` is needed. Run directly from a fresh checkout:
+Zero setup or `pip install` is required. Run directly from a fresh checkout:
 
 ```sh
-# 1. Run built-in smoke self-test
+git clone https://github.com/MEKreflect/mek-lean-hygiene.git
+cd mek-lean-hygiene
 ./bin/mek-lean-hygiene self-test --json
+./bin/mek-lean-hygiene scan examples/clean --json
+./bin/mek-lean-hygiene scan examples/violations --json
+```
 
-# 2. Lexically scan a Lean file or directory (exit 0 clean, 2 violation, 1 IO/usage error)
-./bin/mek-lean-hygiene scan path/to/Proofs --json
+When a Lean 4 toolchain (`lean`, `leanchecker`, and optional `lean4lean` or `nanoda_bin`) is installed:
 
-# 3. Full audit: lexical scan + Lean compilation/axiom audit + leanchecker
-./bin/mek-lean-hygiene audit path/to/Project --kernels lean,leanchecker --json
+```sh
+./bin/mek-lean-hygiene audit examples/clean --require-choice-free --kernels lean,leanchecker --redact-paths --json
+```
 
-# 4. Enforce constructive foundations only (propext, Quot.sound; reject Classical.choice)
-./bin/mek-lean-hygiene audit path/to/Project --require-choice-free --json
+Run the test suite and manifest checks:
 
-# 5. Run the full test suite (under both -I -B and -O -I -B)
+```sh
 make test
 make test-opt
 make verify-sha
 ```
 
-### Exit Codes
+## Verification Capabilities
 
-- `0`: Clean pass (all scanned files valid UTF-8, zero `sorry`/`admit`/anomalies, requested kernels passed, axiom tier permitted).
-- `2`: Proof, hygiene, axiom, or kernel verification violation detected.
-- `1`: Usage error, missing input path, or explicitly requested kernel binary unavailable.
+Simple regular-expression checks (`grep sorry`) miss proof escapes and flag benign Lean code:
 
-## 5. What It Can Become
+- **Interpolated string escapes:** `def x := s!"ok {sorry}"` hides live `sorry` or `admit` inside code holes (`s!`, `m!`, `f!`, including comment gaps and nested `{ ... }` expressions).
+- **Comment and raw-string desynchronization:** Nested block comments (`/- /- ... -/ -/`), raw strings (`r#"a"/-"#`), and guillemet identifiers (`«/-»`) mislead stateless scanners.
+- **Unicode spoofing:** Invisible characters (`U+200B`, `U+3164`, `U+FEFF`), bidirectional overrides (`U+202E`), Unicode tag characters, and Cyrillic/mixed-script lookalikes (`sоrry` using Cyrillic `о`, `U+043E`) evade plain-text search.
+- **Kernel axiom drift:** Even when `leanchecker` returns `0` on compiled `.olean` artifacts, a theorem can depend on `sorryAx`, `Lean.ofReduceBool`, `Lean.trustCompiler`, custom axioms, or `Classical.choice`.
 
-Today `mek-lean-hygiene` verifies Lean 4 lexical/Unicode hygiene, kernel type-checking via `leanchecker`, and exact constructive/classical axiom tiers, while integrating optional external checkers (`lean4lean`, `nanoda_bin`) when present on `PATH` or `--toolchain-bin`. Next steps include richer Lake workspace graph caching and machine-readable attestation summaries for CI release gates, while keeping runtime execution containment scoped to dedicated runtime boundary testers.
+`mek-lean-hygiene` parses Lean 4 lexemes forward with explicit state, fails closed on malformed syntax or invalid UTF-8, extracts kernel-level axiom dependencies via `Lean.collectAxioms`, and invokes `leanchecker` plus optional external checkers (`lean4lean`, `nanoda_bin`), reporting `"UNAVAILABLE"` when an external kernel binary is absent.
+
+## Command Reference
+
+| Subcommand | Scope / Flags | Kernels | Exit Codes |
+| :-- | :-- | :-- | :-- |
+| `self-test` | Built-in 13-check lexer, Unicode, and axiom policy suite (`--json`) | Reports availability | `0` pass, `2` fail |
+| `scan <path>` | Forward-state lexical and Unicode gate (`--redact-paths`, `--json`) | None (pure Python) | `0` clean, `2` violation, `1` IO/usage |
+| `audit <dir>` | Lexical scan + `Lean.collectAxioms` + kernel checks (`--require-choice-free`, `--kernels`, `--toolchain-bin`, `--redact-paths`, `--json`) | `lean`, `leanchecker`, optional `lean4lean`, `nanoda_bin` | `0` verified, `2` violation, `1` error or missing kernel |
+
+<details>
+<summary>Sample JSON output (<code>./bin/mek-lean-hygiene scan examples/clean --redact-paths --json</code>)</summary>
+
+```json
+{
+  "target": "clean",
+  "attempted_files": 1,
+  "inspected_files": 1,
+  "omitted_files": 0,
+  "failed_files": 0,
+  "complete_scope": true,
+  "sorry_count": 0,
+  "admit_count": 0,
+  "anomaly_count": 0,
+  "unicode_hit_count": 0,
+  "fail_closed_sorry_count": 0,
+  "clean": true,
+  "file_findings": [],
+  "failed_details": [],
+  "lean_files": [
+    "Constructive.lean"
+  ]
+}
+```
+
+</details>
+
+## CI Integration
+
+Run `mek-lean-hygiene` in pre-commit hooks, CI pull-request gates, or formal-verification audit workflows against standalone Lean 4 directories or Lake projects. Source files are inspected read-only and standalone modules compile into an isolated temporary directory without modifying the target repository. Pass `--redact-paths` in CI artifacts to emit basename-only target labels instead of host filesystem paths.
+
+## Verify Release Integrity
+
+Tagged releases publish deterministic `git archive` source bundles with SHA-256 digests, keyless Sigstore Cosign signatures, and GitHub SLSA Build Level 2 provenance attestations:
+
+```sh
+TAG=v1.0.1
+VERSION="${TAG#v}"
+curl -fsSLO "https://github.com/MEKreflect/mek-lean-hygiene/releases/download/${TAG}/mek-lean-hygiene-${VERSION}.tar.gz"
+curl -fsSLO "https://github.com/MEKreflect/mek-lean-hygiene/releases/download/${TAG}/mek-lean-hygiene-${VERSION}.tar.gz.sha256"
+curl -fsSLO "https://github.com/MEKreflect/mek-lean-hygiene/releases/download/${TAG}/mek-lean-hygiene-${VERSION}.tar.gz.sigstore.json"
+curl -fsSLO "https://github.com/MEKreflect/mek-lean-hygiene/releases/download/${TAG}/mek-lean-hygiene-${VERSION}.tar.gz.attestation.jsonl"
+
+shasum -a 256 -c "mek-lean-hygiene-${VERSION}.tar.gz.sha256"
+cosign verify-blob "mek-lean-hygiene-${VERSION}.tar.gz" \
+  --bundle "mek-lean-hygiene-${VERSION}.tar.gz.sigstore.json" \
+  --certificate-identity "https://github.com/MEKreflect/mek-lean-hygiene/.github/workflows/ci.yml@refs/tags/${TAG}" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+gh attestation verify "mek-lean-hygiene-${VERSION}.tar.gz" \
+  --bundle "mek-lean-hygiene-${VERSION}.tar.gz.attestation.jsonl" \
+  --repo MEKreflect/mek-lean-hygiene \
+  --signer-workflow MEKreflect/mek-lean-hygiene/.github/workflows/ci.yml \
+  --source-ref "refs/tags/${TAG}" \
+  --cert-oidc-issuer "https://token.actions.githubusercontent.com" \
+  --deny-self-hosted-runners \
+  --predicate-type "https://slsa.dev/provenance/v1"
+```
+
+## Related Verification Tools
+
+- **Research Study:** [Compile-Time Proof Boundaries and Runtime Controls](https://mekreflect.com/research/compile-time-and-runtime-boundaries/)
+- **mek-rattle-boundary-tester:** [github.com/MEKreflect/mek-rattle-boundary-tester](https://github.com/MEKreflect/mek-rattle-boundary-tester) (compiled constant-time lowering and runtime boundary tester)
+- **ReflectBench:** [github.com/MEKreflect/ReflectBench](https://github.com/MEKreflect/ReflectBench) (runtime AI agent policy and receipt benchmark)
+- **mek-mcp-escape-lab:** [github.com/MEKreflect/mek-mcp-escape-lab](https://github.com/MEKreflect/mek-mcp-escape-lab) (isolated local multi-turn MCP agent containment lab)
+
+## License
+
+Apache License 2.0. See `LICENSE`.

@@ -1,4 +1,4 @@
-"""Unit and live Lean 4.36.0 integration tests for mek-lean-hygiene."""
+"""Unit and live Lean 4 integration tests for mek-lean-hygiene."""
 
 from __future__ import annotations
 
@@ -59,24 +59,24 @@ theorem real_two : True := by
         self.assertEqual(s_cnt, 1)
         self.assertEqual(a_cnt, 1)
 
-    def test_catches_all_24_fv08_fv17_fv18_unicode_vectors_with_zero_fp(self) -> None:
+    def test_catches_all_24_interp_raw_lex_unicode_vectors_with_zero_fp(self) -> None:
         adversarial = [
-            ("FV17_interp_s_sorry", 'def x : String := s!"ok {sorry}"'),
-            ("FV17_interp_m_admit", 'def x : String := m!"ok {admit}"'),
-            ("FV17_interp_f_sorry", 'def x : String := f!"ok {sorry}"'),
-            ("FV17_interp_space_gap", 'def x : String := s! "ok {sorry}"'),
-            ("FV17_interp_comment_gap", 'def x : String := s! /- c -/ "ok {sorry}"'),
-            ("FV18_nested_braces", 'def x : String := s!"a { let y := { a := sorry }; y } b"'),
-            ("FV18_nested_interp_tail", 'def x : String := s!"outer { s!"a" } {sorry}"'),
-            ("FV18_multi_holes", 'def x : String := s!"a {1} b {sorry}"'),
-            ("FV08_raw_str_embedded_quote", 'def x := r#"a"b"#\ntheorem t : True := by sorry'),
-            ("FV08_raw_str_embedded_block", 'def x := r#"a"/-"#\ntheorem t : True := by sorry'),
-            ("FV08_guillemet_comment_desync", 'def \u00ab/-\u00bb := 1\ntheorem t : True := by sorry'),
-            ("FV08_guillemet_quote_desync", 'def \u00ab"\u00bb := 1\ntheorem t : True := by sorry'),
-            ("FV08_guillemet_line_desync", 'def \u00ab--\u00bb := by sorry'),
-            ("FV08_unclosed_block_comment", '/- unclosed comment\ntheorem t : True := trivial'),
-            ("FV08_unclosed_string", 'def s := "unclosed'),
-            ("FV08_unclosed_guillemet", 'def \u00abunclosed := trivial'),
+            ("INTERP_s_sorry", 'def x : String := s!"ok {sorry}"'),
+            ("INTERP_m_admit", 'def x : String := m!"ok {admit}"'),
+            ("INTERP_f_sorry", 'def x : String := f!"ok {sorry}"'),
+            ("INTERP_space_gap", 'def x : String := s! "ok {sorry}"'),
+            ("INTERP_comment_gap", 'def x : String := s! /- c -/ "ok {sorry}"'),
+            ("INTERP_nested_braces", 'def x : String := s!"a { let y := { a := sorry }; y } b"'),
+            ("INTERP_nested_interp_tail", 'def x : String := s!"outer { s!"a" } {sorry}"'),
+            ("INTERP_multi_holes", 'def x : String := s!"a {1} b {sorry}"'),
+            ("RAW_str_embedded_quote", 'def x := r#"a"b"#\ntheorem t : True := by sorry'),
+            ("RAW_str_embedded_block", 'def x := r#"a"/-"#\ntheorem t : True := by sorry'),
+            ("LEX_guillemet_comment_desync", 'def \u00ab/-\u00bb := 1\ntheorem t : True := by sorry'),
+            ("LEX_guillemet_quote_desync", 'def \u00ab"\u00bb := 1\ntheorem t : True := by sorry'),
+            ("LEX_guillemet_line_desync", 'def \u00ab--\u00bb := by sorry'),
+            ("LEX_unclosed_block_comment", '/- unclosed comment\ntheorem t : True := trivial'),
+            ("LEX_unclosed_string", 'def s := "unclosed'),
+            ("LEX_unclosed_guillemet", 'def \u00abunclosed := trivial'),
             ("UNI_U3164_hangul_filler", 'theorem t : True := by s\u3164orry'),
             ("UNI_U200B_zwsp", 'theorem t : True := by sor\u200bry'),
             ("UNI_U202E_bidi_rlo", '-- \u202e hidden\ntheorem t : True := trivial'),
@@ -265,7 +265,7 @@ class TestLeanKernelIntegration(unittest.TestCase):
                     assert_nodes = [n for n in ast.walk(tree) if isinstance(n, ast.Assert)]
                     self.assertEqual(assert_nodes, [], msg=f"Found assert in {path}")
 
-    def test_unavailable_toolchain_reports_honestly_without_fabrication(self) -> None:
+    def test_unavailable_toolchain_reports_unavailable_status(self) -> None:
         with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as empty_bin:
             proj = pathlib.Path(td) / "clean_proj"
             proj.mkdir()
@@ -279,6 +279,34 @@ class TestLeanKernelIntegration(unittest.TestCase):
             self.assertEqual(report["exit_code"], 1)
             for kname in ("lean", "leanchecker", "lean4lean", "nanoda_bin"):
                 self.assertEqual(report["kernels"][kname]["status"], "UNAVAILABLE")
+
+    def test_redact_paths_and_bundled_examples(self) -> None:
+        res_clean = _run_cli(["scan", str(REPO_ROOT / "examples" / "clean"), "--redact-paths", "--json"])
+        self.assertEqual(res_clean.returncode, 0, msg=res_clean.stdout + res_clean.stderr)
+        data_clean = json.loads(res_clean.stdout)
+        self.assertTrue(data_clean["clean"])
+        self.assertEqual(data_clean["target"], "clean")
+        self.assertNotIn(str(REPO_ROOT), res_clean.stdout)
+
+        res_viol = _run_cli(["scan", str(REPO_ROOT / "examples" / "violations"), "--redact-paths", "--json"])
+        self.assertEqual(res_viol.returncode, 2, msg=res_viol.stdout + res_viol.stderr)
+        data_viol = json.loads(res_viol.stdout)
+        self.assertFalse(data_viol["clean"])
+        self.assertGreaterEqual(data_viol["sorry_count"], 1)
+
+        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as empty_bin:
+            proj = pathlib.Path(td) / "redacted_proj"
+            proj.mkdir()
+            (proj / "Good.lean").write_text("theorem ok : True := trivial\n", encoding="utf-8")
+            report = audit_project(
+                proj,
+                kernels=["lean"],
+                toolchain_bin=pathlib.Path(empty_bin),
+                redact_paths=True,
+            )
+            self.assertEqual(report["project_dir"], "redacted_proj")
+            self.assertEqual(report["lexical"]["target"], "redacted_proj")
+            self.assertNotIn(td, json.dumps(report))
 
     def test_cli_self_test_and_usage_errors(self) -> None:
         res_self = _run_cli(["self-test", "--json"])

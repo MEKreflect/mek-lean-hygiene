@@ -222,7 +222,7 @@ def extract_live_lean_code(source: str) -> Tuple[str, List[str]]:
         ch = source[i]
         nxt = source[i + 1] if i + 1 < n else ""
 
-        # 1. Nested block comment /- ... -/ (preserve pending_interp_bang across FV-17 comment gaps)
+        # 1. Nested block comment /- ... -/ (preserve pending_interp_bang across INTERP comment gaps)
         if ch == "/" and nxt == "-":
             depth = 1
             i += 2
@@ -242,7 +242,7 @@ def extract_live_lean_code(source: str) -> Tuple[str, List[str]]:
             out.append(" ")
             continue
 
-        # 2. Line comment -- ... \n (preserve pending_interp_bang across FV-17 comment gaps)
+        # 2. Line comment -- ... \n (preserve pending_interp_bang across INTERP comment gaps)
         if ch == "-" and nxt == "-":
             i += 2
             while i < n and source[i] != "\n":
@@ -270,7 +270,7 @@ def extract_live_lean_code(source: str) -> Tuple[str, List[str]]:
             i += 1
             continue
 
-        # 4. Raw string literal r#"..."# (arbitrary '#' count, FV-08)
+        # 4. Raw string literal r#"..."# (arbitrary '#' count, RAW_STR)
         if ch == "r" and not _prev_live_is_ident():
             j = i + 1
             while j < n and source[j] == "#":
@@ -290,7 +290,7 @@ def extract_live_lean_code(source: str) -> Tuple[str, List[str]]:
                 i = end_pos + len(end_marker)
                 continue
 
-        # 5. Interpolated string prefix s!, m!, f! (FV-17)
+        # 5. Interpolated string prefix s!, m!, f! (INTERP_PREFIX)
         if ch in ("s", "m", "f") and nxt == "!" and not _prev_live_is_ident():
             out.append(ch)
             out.append("!")
@@ -334,7 +334,7 @@ def extract_live_lean_code(source: str) -> Tuple[str, List[str]]:
                 anomalies.append("UNCLOSED_STRING_LITERAL")
             continue
 
-        # 7. Braces inside an active interpolated-string hole (FV-18)
+        # 7. Braces inside an active interpolated-string hole (INTERP_NESTED_BRACES)
         if interp_brace_stack:
             if ch == "{":
                 interp_brace_stack[-1] += 1
@@ -489,7 +489,12 @@ def _read_regular_file_bytes(file_path: pathlib.Path, max_bytes: int = MAX_LEAN_
         os.close(fd)
 
 
-def scan_lean_path(target_path: pathlib.Path, *, max_files: int = MAX_SCAN_FILES) -> Dict[str, Any]:
+def scan_lean_path(
+    target_path: pathlib.Path,
+    *,
+    max_files: int = MAX_SCAN_FILES,
+    redact_paths: bool = False,
+) -> Dict[str, Any]:
     """Scan a single .lean file or directory tree fail-closed without following symlinks."""
     if not target_path.exists() and not target_path.is_symlink():
         raise FileNotFoundError(f"Path does not exist: {target_path}")
@@ -509,7 +514,7 @@ def scan_lean_path(target_path: pathlib.Path, *, max_files: int = MAX_SCAN_FILES
         for root, dirs, files in os.walk(target_path, followlinks=False):
             clean_dirs: List[str] = []
             for d in sorted(dirs):
-                if d in _SKIP_DIRS or d.endswith(".sparsebundle"):
+                if d in _SKIP_DIRS:
                     continue
                 dp = pathlib.Path(root) / d
                 if dp.is_symlink():
@@ -571,7 +576,10 @@ def scan_lean_path(target_path: pathlib.Path, *, max_files: int = MAX_SCAN_FILES
                 )
         except (OSError, UnicodeDecodeError) as exc:
             failed_files += 1
-            failed_details.append({"file": rel, "error": str(exc)})
+            err_msg = str(exc)
+            if redact_paths:
+                err_msg = err_msg.replace(str(target_path), target_path.name)
+            failed_details.append({"file": rel, "error": err_msg})
 
     complete_scope = bool(
         attempted_files > 0
@@ -588,7 +596,7 @@ def scan_lean_path(target_path: pathlib.Path, *, max_files: int = MAX_SCAN_FILES
     )
 
     return {
-        "target": str(target_path),
+        "target": target_path.name if redact_paths else str(target_path),
         "attempted_files": attempted_files,
         "inspected_files": inspected_files,
         "omitted_files": omitted_files,

@@ -504,13 +504,14 @@ def audit_project(
     kernels: Optional[List[str]] = None,
     toolchain_bin: Optional[pathlib.Path] = None,
     timeout_s: int = 120,
+    redact_paths: bool = False,
 ) -> Dict[str, Any]:
     """Run lexical hygiene + multi-kernel verification + axiom audit on a Lean 4 project directory."""
     if not project_dir.exists() or not project_dir.is_dir() or project_dir.is_symlink():
         raise FileNotFoundError(f"Project directory is missing or invalid: {project_dir}")
 
     requested_kernels = list(kernels) if kernels is not None else list(DEFAULT_KERNELS)
-    lexical = scan_lean_path(project_dir)
+    lexical = scan_lean_path(project_dir, redact_paths=redact_paths)
     toolchain = discover_lean_toolchain(toolchain_bin=toolchain_bin, project_dir=project_dir)
     tools = toolchain["tools"]
 
@@ -594,7 +595,7 @@ def audit_project(
                 tooling_unavailable = True
                 blockers.append("Requested kernel 'lean' is UNAVAILABLE.")
 
-        # Execute each requested kernel independently (never fabricate verdicts).
+        # Execute each requested kernel binary and record its exit verdict.
         for kname in requested_kernels:
             if kname == "lean":
                 if tools["lean"]["state"] != "AVAILABLE":
@@ -702,7 +703,7 @@ def audit_project(
                 if res["status"] != "PASS":
                     blockers.append("Kernel 'nanoda_bin' rejected exported module(s).")
 
-    # Also report honest availability of optional external kernels even when not requested
+    # Record availability status of optional external kernels even when not requested.
     optional_kernels: Dict[str, str] = {}
     for opt_name in ("lean4lean", "nanoda_bin"):
         if opt_name in kernel_results:
@@ -730,14 +731,28 @@ def audit_project(
         status = "FAILED"
         exit_code = 2
 
+    if redact_paths:
+        reported_tools: Dict[str, Dict[str, Any]] = {}
+        for tname, tinfo in tools.items():
+            tpath = tinfo.get("path")
+            reported_tools[tname] = {
+                "state": tinfo["state"],
+                "path": f"<redacted>/{pathlib.Path(tpath).name}" if tpath else None,
+                "sha256": tinfo["sha256"],
+            }
+        reported_project_dir = project_dir.name
+    else:
+        reported_tools = tools
+        reported_project_dir = str(project_dir)
+
     return {
-        "project_dir": str(project_dir),
+        "project_dir": reported_project_dir,
         "status": status,
         "exit_code": exit_code,
         "require_choice_free": require_choice_free,
         "requested_kernels": requested_kernels,
         "lean_version": toolchain["lean_version"],
-        "toolchain_tools": tools,
+        "toolchain_tools": reported_tools,
         "optional_kernels": optional_kernels,
         "lexical": lexical,
         "axiom_tier": axiom_tier,
